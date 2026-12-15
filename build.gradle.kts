@@ -40,13 +40,18 @@ subprojects {
                 from(components["java"])
             }
         }
+
         repositories {
-            val snapshot = project.version.toString().endsWith("-SNAPSHOT")
-            maven(if (snapshot) "https://maven.canvasmc.io/snapshots" else "https://maven.canvasmc.io/releases") {
-                name = "canvasmc"
+            maven {
+                val snapshot = project.version.toString().endsWith("-SNAPSHOT")
+                val target = if (snapshot) "https://maven.canvasmc.io/snapshots" else "https://maven.canvasmc.io/releases";
+
+                name = "Reposilite"
+                url = uri(target)
+
                 credentials {
-                    username = providers.environmentVariable("PUBLISH_USER").orNull
-                    password = providers.environmentVariable("PUBLISH_TOKEN").orNull
+                    username = System.getenv("REPOSILITE_USERNAME") ?: ""
+                    password = System.getenv("REPOSILITE_PASSWORD") ?: ""
                 }
             }
         }
