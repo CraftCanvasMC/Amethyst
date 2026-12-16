@@ -1,0 +1,31 @@
+[versions]
+ap-loader = "4.6-14"
+protobuf = "4.30.1"
+xz = "1.10"
+jspecify = "1.0.1"
+jetbrains-annotations = "26.1.0"
+fastutil = "8.5.18"
+gson = "2.13.2"
+snakeyaml = "2.3"
+log4j = "2.26.0"
+junit = "6.0.3"
+protobuf-plugin = "0.10.1"
+
+[libraries]
+ap-loader = { module = "me.bechberger:ap-loader-all", version.ref = "ap-loader" }
+protobuf = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+protoc = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+xz = { module = "org.tukaani:xz", version.ref = "xz" }
+
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+log4j-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4j" }
+
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
