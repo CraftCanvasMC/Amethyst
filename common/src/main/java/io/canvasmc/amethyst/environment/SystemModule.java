@@ -93,12 +93,11 @@ public final class SystemModule implements ProfilerModule {
             final FileStore store = Files.getFileStore(directory);
             info.addDisks(
                 SystemInfo.Disk.newBuilder()
-                    .setPath(directory.toAbsolutePath().toString())
                     .setTotal(store.getTotalSpace())
                     .setUsable(store.getUsableSpace())
             );
         } catch (final IOException ioe) {
-            context.warn("Couldn't read the disk of " + directory + ": " + ioe.getMessage());
+            context.warn("Couldn't read the server disk: " + ioe.getMessage());
         }
 
         return info.build();

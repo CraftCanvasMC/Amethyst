@@ -52,8 +52,7 @@ message SystemInfo {
     }
 
     message Disk {
-        string path = 1;
-        int64 total = 2;
-        int64 usable = 3;
+        int64 total = 1;
+        int64 usable = 2;
     }
 }
