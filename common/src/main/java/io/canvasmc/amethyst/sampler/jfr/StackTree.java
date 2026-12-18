@@ -108,11 +108,13 @@ final class StackTree {
         // cpp and kernel frames have no class
         final ClassRef classRef = reader.classes.get(ref.cls);
         final String className = classRef == null ? "" : symbol(reader, classRef.name).replace('/', '.');
+        final String name = symbol(reader, ref.name);
+        final String signature = symbol(reader, ref.sig);
         return new Method(
             strings.add(className),
-            strings.add(symbol(reader, ref.name)),
-            strings.add(symbol(reader, ref.sig)),
-            className.isEmpty() ? 0 : sources.of(className)
+            strings.add(name),
+            strings.add(signature),
+            className.isEmpty() ? 0 : sources.of(className, name, signature)
         );
     }
 
