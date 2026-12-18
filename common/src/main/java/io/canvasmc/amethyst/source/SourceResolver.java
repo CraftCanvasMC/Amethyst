@@ -39,4 +39,14 @@ public interface SourceResolver {
      */
     @Nullable
     SourceInfo identify(final String className);
+
+    /**
+     * Identifies the source of a single method, for code merged into a class it doesnt belong to, like a mixin
+     *
+     * @return null to use the source of the class
+     */
+    @Nullable
+    default SourceInfo identifyMethod(final String className, final String methodName, final String descriptor) {
+        return null;
+    }
 }

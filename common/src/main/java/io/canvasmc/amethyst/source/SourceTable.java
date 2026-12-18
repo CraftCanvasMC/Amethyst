@@ -61,6 +61,20 @@ public final class SourceTable {
         return index;
     }
 
+    // for something like a merged mixin in mods
+    public int of(final String className, final String methodName, final String descriptor) {
+        try {
+            final SourceInfo merged = resolver.identifyMethod(className, methodName, descriptor);
+            if (merged != null) {
+                return sources.add(merged);
+            }
+        } catch (final RuntimeException | LinkageError thrown) {
+            AmethystUtils.LOGGER.debug("The platform couldn't identify {}.{}", className, methodName, thrown);
+        }
+
+        return of(className);
+    }
+
     public void write(final Samples.Builder out) {
         for (final SourceInfo source : sources.unwritten()) {
             out.addSources(source.toProto());

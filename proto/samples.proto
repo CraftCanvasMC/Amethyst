@@ -93,5 +93,6 @@ message Source {
         KIND_INTERNALS = 1;
         KIND_PLUGIN = 2;
         KIND_LIBRARY = 3;
+        KIND_MOD = 4;
     }
 }
