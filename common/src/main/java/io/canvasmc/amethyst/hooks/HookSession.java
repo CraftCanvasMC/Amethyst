@@ -99,6 +99,12 @@ public final class HookSession {
         timeline.ticks(handle, world).tickEnd(nanoTime);
     }
 
+    // for if a world ticks on the global tick
+    public void worldTickEnd(final long handle, final String world, final long nanoTime) {
+        intervals.get().begin(nanoTime, 0L, SampleSet.Phase.PHASE_TICK);
+        timeline.ticks(handle, world).tickEnd(nanoTime);
+    }
+
     public void tasksStart(final long handle, final long nanoTime) {
         intervals.get().begin(nanoTime, handle, SampleSet.Phase.PHASE_TASKS);
     }
