@@ -3,8 +3,8 @@
     "id": "amethyst",
     "version": "${version}",
     "name": "Amethyst",
-    "description": "A profiler for your server side perf ig",
-    "authors": ["coredex-source", "Dueris", "Team CanvasMC"],
+    "description": "A region-aware profiler for Folia with added support for Paper, Fabric, and NeoForge servers.",
+    "authors": ["coredex-source", "Dueris", "CanvasMC Team"],
     "contact": {
         "sources": "https://github.com/CraftCanvasMC/Amethyst"
     },
