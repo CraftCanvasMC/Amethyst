@@ -10,6 +10,8 @@ snakeyaml = "2.3"
 log4j = "2.26.0"
 junit = "6.0.3"
 protobuf-plugin = "0.10.1"
+fabric-loom = "1.20-SNAPSHOT"
+fabric-loader = "0.20.1"
 
 [libraries]
 ap-loader = { module = "me.bechberger:ap-loader-all", version.ref = "ap-loader" }
@@ -24,8 +26,11 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 log4j-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4j" }
 
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 
 [plugins]
 protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
+fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
