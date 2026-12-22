@@ -1,0 +1,23 @@
+{
+    "schemaVersion": 1,
+    "id": "amethyst",
+    "version": "${version}",
+    "name": "Amethyst",
+    "description": "A profiler for your server side perf ig",
+    "authors": ["coredex-source", "Dueris", "Team CanvasMC"],
+    "contact": {
+        "sources": "https://github.com/CraftCanvasMC/Amethyst"
+    },
+    "icon": "assets/amethyst/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": ["io.canvasmc.amethyst.fabric.AmethystMod"]
+    },
+    "mixins": ["amethyst.mixins.json"],
+    "depends": {
+        "fabricloader": ">=0.20.0",
+        "fabric-api": "*",
+        "minecraft": "${minecraft}",
+        "java": ">=25"
+    }
+}
