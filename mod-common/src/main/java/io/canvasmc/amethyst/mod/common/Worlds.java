@@ -1,4 +1,4 @@
-package io.canvasmc.amethyst.fabric;
+package io.canvasmc.amethyst.mod.common;
 
 import com.google.common.collect.Iterables;
 import io.canvasmc.amethyst.AmethystUtils;

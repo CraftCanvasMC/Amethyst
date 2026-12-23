@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "amethyst"
+version = "${version}"
+displayName = "Amethyst"
+description = "A region-aware profiler for Folia with added support for Paper, Fabric, and NeoForge servers."
+authors = "coredex-source, Dueris, CanvasMC Team"
+displayURL = "https://github.com/CraftCanvasMC/Amethyst"
+logoFile = "assets/amethyst/icon.png"
+
+[[mixins]]
+config = "amethyst.mixins.json"
+
+[[dependencies.amethyst]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.amethyst]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "BOTH"

@@ -1,6 +1,6 @@
-package io.canvasmc.amethyst.fabric.mixin;
+package io.canvasmc.amethyst.mod.common.mixin;
 
-import io.canvasmc.amethyst.fabric.Worlds;
+import io.canvasmc.amethyst.mod.common.Worlds;
 import io.canvasmc.amethyst.hooks.HookSession;
 import io.canvasmc.amethyst.hooks.ProfilerHooks;
 import net.minecraft.server.MinecraftServer;

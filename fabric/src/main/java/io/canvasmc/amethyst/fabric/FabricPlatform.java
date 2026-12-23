@@ -1,33 +1,25 @@
 package io.canvasmc.amethyst.fabric;
 
-import io.canvasmc.amethyst.PlatformImplementation;
-import io.canvasmc.amethyst.environment.ConfigFile;
-import io.canvasmc.amethyst.monitor.NetworkModule;
-import io.canvasmc.amethyst.monitor.NetworkPlatform;
+import io.canvasmc.amethyst.mod.common.MinecraftPlatform;
+import io.canvasmc.amethyst.mod.common.ModSources;
+import io.canvasmc.amethyst.proto.Source;
+import io.canvasmc.amethyst.source.SourceInfo;
 import io.canvasmc.amethyst.source.SourceResolver;
+import java.nio.file.FileSystems;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.ModMetadata;
+import net.fabricmc.loader.api.metadata.Person;
 
-final class FabricPlatform implements PlatformImplementation, NetworkPlatform<Connection, Packet<?>> {
-    private final SourceResolver sources = new ModSources();
-
-    @Override
-    public String version() {
-        return FabricLoader.getInstance().getRawGameVersion();
-    }
+final class FabricPlatform extends MinecraftPlatform {
+    private final SourceResolver sources = new ModSources(mods());
 
     @Override
     public String name() {
         return "Fabric";
-    }
-
-    @Override
-    public List<String> authors() {
-        return List.of();
     }
 
     @Override
@@ -40,26 +32,30 @@ final class FabricPlatform implements PlatformImplementation, NetworkPlatform<Co
         return FabricLoader.getInstance().getGameDir();
     }
 
-    @Override
-    public List<ConfigFile> configFiles() {
-        final String name = "server.properties";
-        return List.of(new ConfigFile(name, directory().resolve(name), ConfigFile.Format.PROPERTIES));
-    }
+    private static List<ModSources.Mod> mods() {
+        final List<ModSources.Mod> out = new ArrayList<>();
+        for (final ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+            final ModMetadata metadata = mod.getMetadata();
+            if (metadata.getType().equals("builtin") || metadata.getId().equals("fabricloader")) {
+                continue;
+            }
 
-    @Override
-    public NetworkPlatform<?, ?> network() {
-        return this;
-    }
+            final SourceInfo source = new SourceInfo(
+                metadata.getName(),
+                metadata.getVersion().getFriendlyString(),
+                metadata.getDescription(),
+                metadata.getAuthors().stream().map(Person::getName).toList(),
+                mod.getContainingMod().isPresent() ? Source.Kind.KIND_LIBRARY : Source.Kind.KIND_MOD
+            );
 
-    @Override
-    public long connectionHandle(final Connection connection) {
-        return connection.getPacketListener() instanceof ServerGamePacketListenerImpl game
-            ? Worlds.of(game.player.level()).handle()
-            : NetworkModule.NO_HANDLE;
-    }
+            final List<Path> jars = mod.getRootPaths().stream()
+                .map((root) -> root.getFileSystem() == FileSystems.getDefault()
+                    ? root
+                    : Path.of(root.getFileSystem().toString()))
+                .toList();
+            out.add(new ModSources.Mod(source, jars, (file) -> mod.findPath(file).isPresent()));
+        }
 
-    @Override
-    public String describePacket(final Packet<?> packet) {
-        return packet.type().id().toString();
+        return out;
     }
 }

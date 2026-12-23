@@ -1,4 +1,4 @@
-package io.canvasmc.amethyst.fabric;
+package io.canvasmc.amethyst.mod.common;
 
 import io.canvasmc.amethyst.monitor.ConnectionTraffic;
 import io.canvasmc.amethyst.monitor.NetworkModule;

@@ -12,6 +12,7 @@ junit = "6.0.3"
 protobuf-plugin = "0.10.1"
 fabric-loom = "1.20-SNAPSHOT"
 fabric-loader = "0.20.1"
+neoforge-moddev = "2.0.151"
 
 [libraries]
 ap-loader = { module = "me.bechberger:ap-loader-all", version.ref = "ap-loader" }
@@ -34,3 +35,4 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 [plugins]
 protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
 fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
+neoforge-moddev = { id = "net.neoforged.moddev", version.ref = "neoforge-moddev" }

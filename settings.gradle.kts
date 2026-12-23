@@ -20,8 +20,14 @@ findProject(":amethyst-common")!!.projectDir = file("common")
 include("amethyst-fabric")
 findProject(":amethyst-fabric")!!.projectDir = file("fabric")
 
+include("amethyst-neoforge")
+findProject(":amethyst-neoforge")!!.projectDir = file("neoforge")
+
 stonecutter {
     create(":amethyst-fabric") {
+        versions("26.4.1")
+    }
+    create(":amethyst-neoforge") {
         versions("26.4.1")
     }
 }

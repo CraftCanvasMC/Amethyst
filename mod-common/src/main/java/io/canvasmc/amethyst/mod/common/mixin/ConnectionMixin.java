@@ -1,6 +1,6 @@
-package io.canvasmc.amethyst.fabric.mixin;
+package io.canvasmc.amethyst.mod.common.mixin;
 
-import io.canvasmc.amethyst.fabric.TrafficHandler;
+import io.canvasmc.amethyst.mod.common.TrafficHandler;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import net.minecraft.network.Connection;

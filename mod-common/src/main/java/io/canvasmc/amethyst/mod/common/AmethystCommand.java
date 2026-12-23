@@ -1,50 +1,46 @@
-package io.canvasmc.amethyst.fabric;
+package io.canvasmc.amethyst.mod.common;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.ProfilerException;
 import io.canvasmc.amethyst.profile.Profile;
 import io.canvasmc.amethyst.profile.ProfileSettings;
 import io.canvasmc.amethyst.proto.Metadata;
 import io.canvasmc.amethyst.sampler.SamplerSettings;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CancellationException;
-import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
-import net.fabricmc.loader.api.FabricLoader;
+import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
 
-final class AmethystCommand {
-    static final Path DIRECTORY = FabricLoader.getInstance().getGameDir().resolve("amethyst");
-
-    private static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("amethyst", "command");
+public final class AmethystCommand {
+    public static final Predicate<CommandSourceStack> ADMINS =
+        Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN));
 
     private AmethystCommand() {
     }
 
-    static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(
+        final CommandDispatcher<CommandSourceStack> dispatcher,
+        final MinecraftPlatform platform,
+        final Predicate<CommandSourceStack> permission
+    ) {
         dispatcher.register(
             Commands.literal("amethyst")
-                .requires(
-                    FabricLoader.getInstance().isModLoaded("fabric-permission-api-v1")
-                        ? PermissionPredicates.require(PERMISSION, PermissionLevel.ADMINS)
-                        : (source) -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN)
-                )
+                .requires(permission)
                 .then(
                     Commands.literal("start")
-                        .executes((context) -> start(context.getSource(), 0))
+                        .executes((context) -> start(platform, context.getSource(), 0))
                         .then(
                             Commands.argument("seconds", seconds())
                                 .executes((context) -> start(
+                                    platform,
                                     context.getSource(),
                                     context.getArgument("seconds", Integer.class)
                                 ))
@@ -63,14 +59,13 @@ final class AmethystCommand {
         }
     }
 
-    private static int start(final CommandSourceStack source, final int seconds) {
-        final PlatformImplementation platform = PlatformImplementation.get();
+    private static int start(final MinecraftPlatform platform, final CommandSourceStack source, final int seconds) {
         final Profile profile;
         try {
             profile = Profile.start(
                 platform,
                 new ProfileSettings(
-                    DIRECTORY,
+                    platform.reports(),
                     SamplerSettings.DEFAULT,
                     ProfileSettings.DEFAULT_METRIC_INTERVAL,
                     ProfileSettings.defaultPartInterval(platform),

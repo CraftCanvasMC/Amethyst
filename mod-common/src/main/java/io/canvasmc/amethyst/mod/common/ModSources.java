@@ -1,61 +1,41 @@
-package io.canvasmc.amethyst.fabric;
+package io.canvasmc.amethyst.mod.common;
 
-import io.canvasmc.amethyst.proto.Source;
 import io.canvasmc.amethyst.source.SourceInfo;
 import io.canvasmc.amethyst.source.SourceResolver;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.net.URISyntaxException;
-import java.nio.file.FileSystems;
 import java.nio.file.Path;
 import java.security.CodeSource;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.ModMetadata;
-import net.fabricmc.loader.api.metadata.Person;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
-final class ModSources implements SourceResolver {
+public final class ModSources implements SourceResolver {
     private static final ClassLoader LOADER = ModSources.class.getClassLoader();
 
-    private final Map<ModContainer, SourceInfo> mods = new LinkedHashMap<>();
+    private final List<Mod> mods;
     private final Map<Path, SourceInfo> jars = new HashMap<>();
 
     private final Map<String, Map<String, String>> merged = new ConcurrentHashMap<>();
     private final Map<String, SourceInfo> mixins = new ConcurrentHashMap<>();
 
-    ModSources() {
-        for (final ModContainer mod : FabricLoader.getInstance().getAllMods()) {
-            final ModMetadata metadata = mod.getMetadata();
-            if (metadata.getType().equals("builtin") || metadata.getId().equals("fabricloader")) {
-                continue;
-            }
-
-            final SourceInfo source = new SourceInfo(
-                metadata.getName(),
-                metadata.getVersion().getFriendlyString(),
-                metadata.getDescription(),
-                metadata.getAuthors().stream().map(Person::getName).toList(),
-                mod.getContainingMod().isPresent() ? Source.Kind.KIND_LIBRARY : Source.Kind.KIND_MOD
-            );
-
-            mods.put(mod, source);
-            for (final Path root : mod.getRootPaths()) {
-                final boolean folder = root.getFileSystem() == FileSystems.getDefault();
-                jars.put(folder ? root : Path.of(root.getFileSystem().toString()), source);
+    public ModSources(final List<Mod> mods) {
+        this.mods = List.copyOf(mods);
+        for (final Mod mod : mods) {
+            for (final Path jar : mod.jars()) {
+                jars.put(jar.toAbsolutePath(), mod.source());
             }
         }
     }
 
     @Override
     public List<SourceInfo> known() {
-        return List.copyOf(mods.values());
+        return mods.stream().map(Mod::source).toList();
     }
 
     @Nullable
@@ -96,12 +76,14 @@ final class ModSources implements SourceResolver {
     @Nullable
     private SourceInfo mod(final String mixin) {
         final String file = mixin.replace('.', '/') + ".class";
-        for (final Map.Entry<ModContainer, SourceInfo> mod : mods.entrySet()) {
-            if (mod.getKey().findPath(file).isPresent()) {
-                return mod.getValue();
+        for (final Mod mod : mods) {
+            if (mod.files().test(file)) {
+                return mod.source();
             }
         }
 
         return null;
     }
+
+    public record Mod(SourceInfo source, List<Path> jars, Predicate<String> files) { }
 }

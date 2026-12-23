@@ -1,34 +1,33 @@
 package io.canvasmc.amethyst.fabric;
 
-import io.canvasmc.amethyst.AmethystUtils;
 import io.canvasmc.amethyst.PlatformImplementation;
-import io.canvasmc.amethyst.profile.Profile;
-import io.canvasmc.amethyst.proto.Metadata;
-import java.util.concurrent.TimeUnit;
+import io.canvasmc.amethyst.mod.common.AmethystCommand;
+import java.util.function.Predicate;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionLevel;
 
 public final class AmethystMod implements ModInitializer {
+    private static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("amethyst", "command");
 
     @Override
     public void onInitialize() {
-        PlatformImplementation.set(new FabricPlatform());
-        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> AmethystCommand.register(dispatcher));
-        ServerLifecycleEvents.SERVER_STARTING.register((_) -> Profile.recover(AmethystCommand.DIRECTORY));
-        ServerLifecycleEvents.SERVER_STOPPING.register((_) -> stop());
-    }
+        final FabricPlatform platform = new FabricPlatform();
+        PlatformImplementation.set(platform);
 
-    private static void stop() {
-        final Profile profile = Profile.active();
-        if (profile == null) {
-            return;
-        }
-
-        try {
-            profile.stop(Metadata.StopReason.STOP_REASON_SHUTDOWN).get(1L, TimeUnit.MINUTES);
-        } catch (final Exception thrown) {
-            AmethystUtils.LOGGER.warn("The profile wasn't saved before the server stopped", thrown);
-        }
+        final Predicate<CommandSourceStack> permission =
+            FabricLoader.getInstance().isModLoaded("fabric-permission-api-v1")
+                ? PermissionPredicates.require(PERMISSION, PermissionLevel.ADMINS)
+                : AmethystCommand.ADMINS;
+        CommandRegistrationCallback.EVENT.register(
+            (dispatcher, _, _) -> AmethystCommand.register(dispatcher, platform, permission)
+        );
+        ServerLifecycleEvents.SERVER_STARTING.register((_) -> platform.serverStarting());
+        ServerLifecycleEvents.SERVER_STOPPING.register((_) -> platform.serverStopping());
     }
 }

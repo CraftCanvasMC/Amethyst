@@ -18,6 +18,11 @@ repositories {
     mavenCentral()
 }
 
+sourceSets.main {
+    java.srcDir(isolated.rootProject.projectDirectory.dir("mod-common/src/main/java"))
+    resources.srcDir(isolated.rootProject.projectDirectory.dir("mod-common/src/main/resources"))
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
     implementation(libs.fabric.loader)
