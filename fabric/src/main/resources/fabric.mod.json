@@ -5,6 +5,7 @@
     "name": "Amethyst",
     "description": "A region-aware profiler for Folia with added support for Paper, Fabric, and NeoForge servers.",
     "authors": ["coredex-source", "Dueris", "CanvasMC Team"],
+    "license": "MIT",
     "contact": {
         "sources": "https://github.com/CraftCanvasMC/Amethyst"
     },

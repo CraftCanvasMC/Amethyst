@@ -50,6 +50,10 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = Charsets.UTF_8.name()
 }
 
+tasks.jar {
+    from(isolated.rootProject.projectDirectory.file("LICENSE"))
+}
+
 tasks.processResources {
     val properties = mapOf("version" to version, "minecraft" to supported)
     inputs.properties(properties)
