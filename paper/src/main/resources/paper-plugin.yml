@@ -1,0 +1,11 @@
+name: Amethyst
+version: "${version}"
+main: io.canvasmc.amethyst.paper.AmethystPlugin
+api-version: "26.1.2"
+description: A region-aware profiler for Folia with added support for Paper, Fabric, and NeoForge servers.
+authors: [coredex-source, Dueris, CanvasMC Team]
+website: https://github.com/CraftCanvasMC/Amethyst
+permissions:
+  amethyst.command:
+    description: Lets you use /amethyst
+    default: op
