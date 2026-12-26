@@ -23,6 +23,9 @@ findProject(":amethyst-fabric")!!.projectDir = file("fabric")
 include("amethyst-neoforge")
 findProject(":amethyst-neoforge")!!.projectDir = file("neoforge")
 
+include("amethyst-paper")
+findProject(":amethyst-paper")!!.projectDir = file("paper")
+
 include("amethyst-fidorial")
 findProject(":amethyst-fidorial")!!.projectDir = file("fidorial")
 
