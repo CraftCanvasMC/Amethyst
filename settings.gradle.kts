@@ -23,6 +23,9 @@ findProject(":amethyst-fabric")!!.projectDir = file("fabric")
 include("amethyst-neoforge")
 findProject(":amethyst-neoforge")!!.projectDir = file("neoforge")
 
+include("amethyst-fidorial")
+findProject(":amethyst-fidorial")!!.projectDir = file("fidorial")
+
 stonecutter {
     create(":amethyst-fabric") {
         versions("26.4.1")

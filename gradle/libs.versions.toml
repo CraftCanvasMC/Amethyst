@@ -13,6 +13,7 @@ protobuf-plugin = "0.10.1"
 fabric-loom = "1.20-SNAPSHOT"
 fabric-loader = "0.20.1"
 neoforge-moddev = "2.0.151"
+fidorial-api = "26.4.1-build.+"
 
 [libraries]
 ap-loader = { module = "me.bechberger:ap-loader-all", version.ref = "ap-loader" }
@@ -28,6 +29,7 @@ snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 log4j-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4j" }
 
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fidorial-api = { module = "fr.fidorial:fidorial-api", version.ref = "fidorial-api" }
 
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
