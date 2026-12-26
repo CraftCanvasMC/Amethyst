@@ -1,5 +1,6 @@
 package io.canvasmc.amethyst.fidorial;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.fidorial.command.CommandSource;
@@ -79,7 +80,7 @@ final class AmethystCommand {
                 fail(source, "The profile couldn't be saved, check the log");
             }
         });
-        return 1;
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int stop(final CommandSource source) {
@@ -90,7 +91,7 @@ final class AmethystCommand {
 
         reply(source, "Stopping the profile");
         profile.stop(Metadata.StopReason.STOP_REASON_COMMAND);
-        return 1;
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int cancel(final CommandSource source) {
@@ -101,7 +102,7 @@ final class AmethystCommand {
 
         reply(source, "Cancelled the profile");
         profile.cancel();
-        return 1;
+        return Command.SINGLE_SUCCESS;
     }
 
     private static void reply(final CommandSource source, final String message) {

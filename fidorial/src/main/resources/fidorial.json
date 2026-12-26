@@ -3,7 +3,7 @@
     "name": "Amethyst",
     "version": "${version}",
     "main": "io.canvasmc.amethyst.fidorial.AmethystPlugin",
-    "authors": ["coredex-source", "Dueris", "CanvasMC Team"],
+    "authors": ["coredex-source", "Dueris", "CanvasMC Team", "Euphyllia"],
     "permissions": {
         "amethyst.command": {
             "description": "Start, stop and cancel profiles with /amethyst",
