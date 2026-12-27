@@ -8,6 +8,7 @@ import io.canvasmc.amethyst.ProfilerException;
 import io.canvasmc.amethyst.attribution.ThreadIntervals;
 import io.canvasmc.amethyst.hooks.HookSession;
 import io.canvasmc.amethyst.hooks.ProfilerHooks;
+import io.canvasmc.amethyst.environment.Redaction;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.ModuleRegistry;
 import io.canvasmc.amethyst.module.Part;
@@ -626,7 +627,7 @@ public final class Profile {
         @Unmodifiable
         private List<String> warnings() {
             synchronized (warnings) {
-                return List.copyOf(warnings);
+                return warnings.stream().map(Redaction::redact).toList();
             }
         }
     }

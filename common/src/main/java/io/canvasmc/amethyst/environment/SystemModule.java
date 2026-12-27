@@ -74,7 +74,7 @@ public final class SystemModule implements ProfilerModule {
             .setVmVersion(runtime.getVmVersion())
             .setJavaVersion(System.getProperty("java.version", "unknown"))
             .setRuntimeVersion(Runtime.version().toString())
-            .addAllInputArguments(runtime.getInputArguments())
+            .addAllInputArguments(runtime.getInputArguments().stream().map(Redaction::redact).toList())
             .setStartEpochMillis(runtime.getStartTime())
             .setUptimeMs(runtime.getUptime())
             .addAllGarbageCollectors(collectors)

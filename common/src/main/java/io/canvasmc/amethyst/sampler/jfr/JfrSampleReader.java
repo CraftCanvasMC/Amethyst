@@ -3,6 +3,7 @@ package io.canvasmc.amethyst.sampler.jfr;
 import io.canvasmc.amethyst.AmethystUtils;
 import io.canvasmc.amethyst.ProfileClock;
 import io.canvasmc.amethyst.attribution.ThreadIntervals;
+import io.canvasmc.amethyst.environment.Redaction;
 import io.canvasmc.amethyst.proto.SampleSet;
 import io.canvasmc.amethyst.proto.Samples;
 import io.canvasmc.amethyst.proto.ThreadInfo;
@@ -186,7 +187,7 @@ public final class JfrSampleReader {
             ThreadInfo.newBuilder()
                 .setJavaId(id)
                 .setNativeId(tid)
-                .setName(name == null ? "Thread " + tid : name)
+                .setName(name == null ? "Thread " + tid : Redaction.redact(name))
                 .setGame(gameThreads.contains(id))
                 .build()
         );
