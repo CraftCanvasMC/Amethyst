@@ -42,7 +42,6 @@ dependencies {
     jarJar(libs.ap.loader)
     jarJar(libs.protobuf)
     jarJar(libs.xz)
-    jarJar(libs.snakeyaml)
 
     compileOnly(libs.jetbrains.annotations)
 }

@@ -5,6 +5,7 @@ import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
+import io.canvasmc.amethyst.proto.Body;
 import io.canvasmc.amethyst.proto.SystemInfo;
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
@@ -15,7 +16,6 @@ import java.nio.file.FileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 
 public final class SystemModule implements ProfilerModule {
     public static final String ID = "system";
@@ -31,11 +31,10 @@ public final class SystemModule implements ProfilerModule {
         return ID;
     }
 
-    @Nullable
     @Override
-    public SystemInfo write(final ModuleContext context, final Part part) {
+    public void write(final ModuleContext context, final Part part, final Body.Builder out) {
         if (!part.first()) {
-            return null;
+            return;
         }
 
         final OperatingSystemMXBean os = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
@@ -100,6 +99,6 @@ public final class SystemModule implements ProfilerModule {
             context.warn("Couldn't read the server disk: " + ioe.getMessage());
         }
 
-        return info.build();
+        out.setSystem(info);
     }
 }

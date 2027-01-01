@@ -6,7 +6,7 @@ import fr.fidorial.plugin.PluginContext;
 import io.canvasmc.amethyst.AmethystUtils;
 import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.profile.Profile;
-import io.canvasmc.amethyst.proto.Metadata;
+import io.canvasmc.amethyst.proto.StopReason;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 
@@ -30,7 +30,7 @@ public final class AmethystPlugin implements Plugin {
         }
 
         final Server server = context.server();
-        final FidorialPlatform platform = new FidorialPlatform(server, context.dataFolder());
+        final FidorialPlatform platform = new FidorialPlatform(server, context.meta(), context.dataFolder());
         PlatformImplementation.set(platform);
         Profile.recover(platform.reports());
 
@@ -45,7 +45,7 @@ public final class AmethystPlugin implements Plugin {
         final Profile profile = Profile.active();
         if (profile != null) {
             try {
-                profile.stop(Metadata.StopReason.STOP_REASON_SHUTDOWN).get(1L, TimeUnit.MINUTES);
+                profile.stop(StopReason.STOP_REASON_SHUTDOWN).get(1L, TimeUnit.MINUTES);
             } catch (final Exception thrown) {
                 AmethystUtils.LOGGER.warn("The profile wasn't saved before the server stopped", thrown);
             }

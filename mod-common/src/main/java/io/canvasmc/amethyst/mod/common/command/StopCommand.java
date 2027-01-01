@@ -4,7 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.canvasmc.amethyst.profile.Profile;
-import io.canvasmc.amethyst.proto.Metadata;
+import io.canvasmc.amethyst.proto.StopReason;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
@@ -50,7 +50,7 @@ public final class StopCommand implements Subcommand {
                 profile.cancel();
             }
             else {
-                profile.stop(Metadata.StopReason.STOP_REASON_COMMAND);
+                profile.stop(StopReason.STOP_REASON_COMMAND);
             }
 
             return Command.SINGLE_SUCCESS;

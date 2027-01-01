@@ -5,8 +5,9 @@ import com.sun.management.GcInfo;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
-import io.canvasmc.amethyst.proto.Gc;
+import io.canvasmc.amethyst.proto.Body;
 import io.canvasmc.amethyst.proto.GcEvent;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryPoolMXBean;
@@ -33,7 +34,7 @@ public final class GcModule implements ProfilerModule, NotificationListener {
         .collect(Collectors.toUnmodifiableSet());
     private final long jvmStartMillis = ManagementFactory.getRuntimeMXBean().getStartTime();
 
-    private Gc.Builder part = Gc.newBuilder();
+    private List<GcEvent> part = new ObjectArrayList<>();
     private long profileStartMicros;
 
     @Override
@@ -65,10 +66,9 @@ public final class GcModule implements ProfilerModule, NotificationListener {
     }
 
     @Override
-    public synchronized Gc write(final ModuleContext context, final Part _part) {
-        final Gc out = part.build();
-        part = Gc.newBuilder();
-        return out;
+    public synchronized void write(final ModuleContext context, final Part _part, final Body.Builder out) {
+        out.addAllGcEvents(part);
+        part = new ObjectArrayList<>();
     }
 
     @Override
@@ -127,7 +127,7 @@ public final class GcModule implements ProfilerModule, NotificationListener {
             .setHeapAfter(heapAfter);
 
         synchronized (this) {
-            part.addEvents(event);
+            part.add(event.build());
         }
     }
 }

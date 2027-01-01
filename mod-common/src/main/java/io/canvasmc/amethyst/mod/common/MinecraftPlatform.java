@@ -6,7 +6,7 @@ import io.canvasmc.amethyst.environment.ConfigFile;
 import io.canvasmc.amethyst.monitor.NetworkModule;
 import io.canvasmc.amethyst.monitor.NetworkPlatform;
 import io.canvasmc.amethyst.profile.Profile;
-import io.canvasmc.amethyst.proto.Metadata;
+import io.canvasmc.amethyst.proto.StopReason;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.SharedConstants;
@@ -18,6 +18,11 @@ public abstract class MinecraftPlatform implements PlatformImplementation, Netwo
 
     @Override
     public String version() {
+        return SharedConstants.getCurrentVersion().name();
+    }
+
+    @Override
+    public String minecraftVersion() {
         return SharedConstants.getCurrentVersion().name();
     }
 
@@ -65,7 +70,7 @@ public abstract class MinecraftPlatform implements PlatformImplementation, Netwo
         }
 
         try {
-            profile.stop(Metadata.StopReason.STOP_REASON_SHUTDOWN).get(1L, TimeUnit.MINUTES);
+            profile.stop(StopReason.STOP_REASON_SHUTDOWN).get(1L, TimeUnit.MINUTES);
         } catch (final Exception thrown) {
             AmethystUtils.LOGGER.warn("The profile wasn't saved before the server stopped", thrown);
         }

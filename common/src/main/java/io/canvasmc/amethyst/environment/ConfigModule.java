@@ -8,10 +8,12 @@ import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
-import io.canvasmc.amethyst.proto.Configs;
+import io.canvasmc.amethyst.proto.Body;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Properties;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +32,7 @@ public final class ConfigModule implements ProfilerModule {
     private final PlatformImplementation platform;
 
     @Nullable
-    private Configs captured;
+    private List<io.canvasmc.amethyst.proto.ConfigFile> captured;
 
     public ConfigModule(final PlatformImplementation platform) {
         this.platform = platform;
@@ -44,7 +46,7 @@ public final class ConfigModule implements ProfilerModule {
     @Override
     public void start(final ModuleContext context) {
         final ConfigFilter filter = new ConfigFilter(platform.hiddenConfigPaths());
-        final Configs.Builder configs = Configs.newBuilder();
+        final List<io.canvasmc.amethyst.proto.ConfigFile> configs = new ObjectArrayList<>();
         for (final ConfigFile file : platform.configFiles()) {
             if (!Files.isRegularFile(file.path())) {
                 continue;
@@ -57,10 +59,11 @@ public final class ConfigModule implements ProfilerModule {
                 }
 
                 filter.apply(parsed);
-                configs.addFiles(
+                configs.add(
                     io.canvasmc.amethyst.proto.ConfigFile.newBuilder()
                         .setPath(file.name())
                         .setJson(Redaction.redact(GSON.toJson(parsed)))
+                        .build()
                 );
             } catch (final IOException | RuntimeException thrown) {
                 // a broken config shouldnt fail the whole report
@@ -68,15 +71,16 @@ public final class ConfigModule implements ProfilerModule {
             }
         }
 
-        captured = configs.build();
+        captured = configs;
     }
 
-    @Nullable
     @Override
-    public Configs write(final ModuleContext context, final Part part) {
-        final Configs out = captured;
-        captured = null;
-        return out;
+    public void write(final ModuleContext context, final Part part, final Body.Builder out) {
+        final List<io.canvasmc.amethyst.proto.ConfigFile> files = captured;
+        if (files != null) {
+            out.addAllConfigFiles(files);
+            captured = null;
+        }
     }
 
     @Nullable

@@ -35,9 +35,6 @@ dependencies {
     include(libs.protobuf)
     include(libs.xz)
 
-    runtimeOnly(libs.snakeyaml)
-    include(libs.snakeyaml)
-
     compileOnly(libs.jetbrains.annotations)
 }
 

@@ -7,6 +7,7 @@ import io.canvasmc.amethyst.environment.HostProbe;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
+import io.canvasmc.amethyst.proto.Body;
 import io.canvasmc.amethyst.proto.Server;
 import io.canvasmc.amethyst.proto.ServerSample;
 import java.lang.management.GarbageCollectorMXBean;
@@ -99,7 +100,7 @@ public final class ServerModule implements ProfilerModule {
     }
 
     @Override
-    public Server write(final ModuleContext context, final Part _part) {
+    public void write(final ModuleContext context, final Part _part, final Body.Builder out) {
         if (_part.first()) {
             part.addAllPlatformMetricNames(metricNames);
             for (final MemoryPoolMXBean pool : pools) {
@@ -107,9 +108,8 @@ public final class ServerModule implements ProfilerModule {
             }
         }
 
-        final Server out = part.build();
+        out.setServer(part);
         part = Server.newBuilder();
-        return out;
     }
 
     // note: reports -1 when the jvm cant tell

@@ -6,11 +6,6 @@ option java_package = "io.canvasmc.amethyst.proto";
 option java_multiple_files = true;
 option java_outer_classname = "GcProtos";
 
-// every GC collection, in the order the JVM reported them
-message Gc {
-    repeated GcEvent events = 1;
-}
-
 message GcEvent {
     int64 id = 1;
     int64 start_micros = 2;

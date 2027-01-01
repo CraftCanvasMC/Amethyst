@@ -1,6 +1,5 @@
 package io.canvasmc.amethyst.profile;
 
-import com.google.protobuf.MessageLite;
 import io.canvasmc.amethyst.AmethystUtils;
 import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.ProfileClock;
@@ -14,17 +13,23 @@ import io.canvasmc.amethyst.module.ModuleRegistry;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
 import io.canvasmc.amethyst.monitor.NetworkModule;
-import io.canvasmc.amethyst.proto.Metadata;
+import io.canvasmc.amethyst.proto.Body;
+import io.canvasmc.amethyst.proto.Header;
+import io.canvasmc.amethyst.proto.MetaFile;
+import io.canvasmc.amethyst.proto.Mode;
+import io.canvasmc.amethyst.proto.PartFile;
 import io.canvasmc.amethyst.proto.PartInfo;
-import io.canvasmc.amethyst.proto.Report;
-import io.canvasmc.amethyst.proto.Section;
+import io.canvasmc.amethyst.proto.Run;
 import io.canvasmc.amethyst.proto.Settings;
+import io.canvasmc.amethyst.proto.StopReason;
 import io.canvasmc.amethyst.sampler.Sampler;
 import io.canvasmc.amethyst.sampler.SamplerSettings;
 import io.canvasmc.amethyst.sampler.async.AsyncProfilerControl;
 import io.canvasmc.amethyst.timeline.Focus;
 import io.canvasmc.amethyst.timeline.FocusArea;
 import io.canvasmc.amethyst.timeline.TimelineRecorder;
+import io.canvasmc.amethyst.upload.ProfileOutcome;
+import io.canvasmc.amethyst.upload.ProfileUploader;
 import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.io.IOException;
@@ -71,12 +76,12 @@ public final class Profile {
     private final Path parts;
     private final ScheduledExecutorService thread;
     private final AtomicBoolean stopping = new AtomicBoolean();
-    private final CompletableFuture<Path> finished = new CompletableFuture<>();
+    private final CompletableFuture<ProfileOutcome> finished = new CompletableFuture<>();
 
     @Nullable
     private final Sampler sampler;
 
-    private volatile Metadata.@Nullable StopReason stopReason;
+    private volatile @Nullable StopReason stopReason;
 
     // only touched on the profile thread once started
     private int partIndex;
@@ -224,6 +229,10 @@ public final class Profile {
             cpuEngine = sampler.start(jfr, List.of(), context::warn);
         }
 
+        // so a recovered report still knows about the profile if the server dies before it stops. after the modules
+        // and the sampler so their warnings are in it
+        ReportFiles.writeMeta(parts, MetaFile.newBuilder().setHeader(startHeader()).setRun(startRun()).build());
+
         // the network hooks find their module through the session
         session.setupNetwork(module(NetworkModule.class));
 
@@ -240,7 +249,7 @@ public final class Profile {
         // if timeout is set, we need to schedule the timeout
         if (settings.timeout().isPositive()) {
             thread.schedule(
-                () -> stop(Metadata.StopReason.STOP_REASON_TIMEOUT),
+                () -> stop(StopReason.STOP_REASON_TIMEOUT),
                 settings.timeout().toNanos(),
                 TimeUnit.NANOSECONDS
             );
@@ -263,7 +272,7 @@ public final class Profile {
         }
     }
 
-    public CompletableFuture<Path> stop(final Metadata.StopReason reason) {
+    public CompletableFuture<ProfileOutcome> stop(final StopReason reason) {
         if (stopping.compareAndSet(false, true)) {
             stopReason = reason;
             AmethystUtils.LOGGER.info("Stopping profile {} ({})", report.getFileName(), reason);
@@ -273,7 +282,7 @@ public final class Profile {
         return finished;
     }
 
-    public CompletableFuture<Path> cancel() {
+    public CompletableFuture<ProfileOutcome> cancel() {
         if (stopping.compareAndSet(false, true)) {
             AmethystUtils.LOGGER.info("Cancelling profile {}", report.getFileName());
             thread.execute(this::discard);
@@ -282,11 +291,11 @@ public final class Profile {
         return finished;
     }
 
-    public CompletableFuture<Path> finished() {
+    public CompletableFuture<ProfileOutcome> finished() {
         return finished;
     }
 
-    public Metadata.@Nullable StopReason stopReason() {
+    public @Nullable StopReason stopReason() {
         return stopReason;
     }
 
@@ -354,26 +363,16 @@ public final class Profile {
             .setFromMicros(clock.sinceStartMicros(part.fromNano()))
             .setToMicros(clock.sinceStartMicros(part.toNano()))
             .build();
-        final Report.Builder out = Report.newBuilder()
-            .setFormatVersion(ReportFiles.FORMAT_VERSION)
-            .addSections(ReportFiles.section(ReportFiles.PART_INFO, info));
-
-        if (part.first()) {
-            // so a recovered report still knows about the profile if the server dies before it stops
-            out.addSections(ReportFiles.section(ReportFiles.START_METADATA, startMetadata().build()));
-        }
-
+        final PartFile.Builder out = PartFile.newBuilder().setInfo(info);
+        final Body.Builder body = out.getBodyBuilder();
         if (sampler != null && !samplerFailed) {
-            samples(out, now, last);
+            samples(body, now, last);
         }
 
-        out.addSections(ReportFiles.section(ReportFiles.TIMELINE, timeline.write()));
+        body.setTimeline(timeline.write());
         for (final ProfilerModule module : modules) {
             try {
-                final MessageLite written = module.write(context, part);
-                if (written != null) {
-                    out.addSections(ReportFiles.section(module.id(), written));
-                }
+                module.write(context, part, body);
             } catch (final Throwable thrown) {
                 context.warn("The " + module.id() + " module failed to write part " + part.index() + ": " + thrown);
             }
@@ -396,7 +395,7 @@ public final class Profile {
     }
 
     // ends this parts recording, starts the next unless its the last, then reads it
-    private void samples(final Report.Builder out, final long now, final boolean last) {
+    private void samples(final Body.Builder out, final long now, final boolean last) {
         final Sampler sampler = this.sampler;
         final Path recorded = jfr;
         if (sampler == null || recorded == null) {
@@ -430,7 +429,7 @@ public final class Profile {
                 session.threads().stream().map(ThreadIntervals::view).toList(),
                 timeline.keepHandle()
             );
-            out.addSections(ReportFiles.section(ReportFiles.SAMPLES, sampler.write()));
+            out.setSamples(sampler.write());
         } catch (final Throwable thrown) {
             context.warn("Couldn't read the samples of part " + partIndex + ": " + thrown);
         }
@@ -447,7 +446,7 @@ public final class Profile {
         }
     }
 
-    private void finish(final Metadata.StopReason reason) {
+    private void finish(final StopReason reason) {
         try {
             // no hooks touch anything from here on
             ProfilerHooks.uninstall(session);
@@ -470,17 +469,31 @@ public final class Profile {
 
             // now we need to stitch, delete, and complete
             final long end = System.nanoTime();
-            final Section metadata = ReportFiles.section(ReportFiles.METADATA, metadata(reason, end));
-            ReportFiles.stitch(parts, List.of(metadata), report);
+            // the run goes in here and nowhere else, its lists would repeat otherwise
+            final Body closing = Body.newBuilder().setRun(run()).build();
+            ReportFiles.stitch(parts, closing, header(reason, end), report);
             ReportFiles.delete(parts);
 
-            AmethystUtils.LOGGER.info(
-                "Saved profile {} ({} parts, {}s)",
-                report,
-                partIndex,
-                TimeUnit.NANOSECONDS.toSeconds(end - clock.startNano())
-            );
-            finished.complete(report);
+            // still holding ACTIVE, so a new profile waits for the upload, it never takes longer than a minute
+            final ProfileOutcome outcome = ProfileUploader.finish(platform, report, reason);
+            final long seconds = TimeUnit.NANOSECONDS.toSeconds(end - clock.startNano());
+            switch (outcome) {
+                case ProfileOutcome.Uploaded uploaded -> AmethystUtils.LOGGER.info(
+                    "Uploaded profile {} ({} parts, {}s) to {}",
+                    report.getFileName(),
+                    partIndex,
+                    seconds,
+                    uploaded.url()
+                );
+                case ProfileOutcome.Saved saved -> AmethystUtils.LOGGER.info(
+                    "Saved profile {} ({} parts, {}s)",
+                    saved.file(),
+                    partIndex,
+                    seconds
+                );
+            }
+
+            finished.complete(outcome);
         } catch (final IOException | RuntimeException thrown) {
             final String message = "Profile {} couldn't be saved, its parts are kept in {}";
             AmethystUtils.LOGGER.error(message, report.getFileName(), parts, thrown);
@@ -517,18 +530,36 @@ public final class Profile {
         }
     }
 
-    private static Metadata.Mode mode(
+    private static Mode mode(
         @Nullable
         final Focus focus
     ) {
         return switch (focus) {
-            case null -> Metadata.Mode.MODE_ALL;
-            case FocusArea _ -> Metadata.Mode.MODE_AREA;
-            case Focus.GlobalTick _ -> Metadata.Mode.MODE_GLOBAL_TICK;
+            case null -> Mode.MODE_ALL;
+            case FocusArea _ -> Mode.MODE_AREA;
+            case Focus.GlobalTick _ -> Mode.MODE_GLOBAL_TICK;
         };
     }
 
-    private Metadata.Builder startMetadata() {
+    private Header.Builder startHeader() {
+        return Header.newBuilder()
+            .setFormatVersion(ReportFiles.FORMAT_VERSION)
+            .setPlatformName(platform.name())
+            .setPlatformVersion(platform.version())
+            .setMinecraftVersion(platform.minecraftVersion())
+            .setProfilerVersion(platform.profilerVersion())
+            .setStartEpochMillis(clock.startEpochNanos() / 1_000_000L)
+            .setMode(mode(settings.focus()));
+    }
+
+    private Header header(final StopReason reason, final long end) {
+        return startHeader()
+            .setDurationMicros(clock.sinceStartMicros(end))
+            .setStopReason(reason)
+            .build();
+    }
+
+    private Run.Builder startRun() {
         final Settings.Builder recorded = Settings.newBuilder()
             .setTimeoutMs(settings.timeout().toMillis())
             .setMetricIntervalMs(settings.metricInterval().toMillis())
@@ -546,16 +577,10 @@ public final class Profile {
                 .setEverything(sampled.everything());
         }
 
-        final Metadata.Builder out = Metadata.newBuilder()
-            .setStartEpochMillis(clock.startEpochNanos() / 1_000_000L)
-            .setStartNanoTime(clock.startNano())
-            .setPlatformName(platform.name())
-            .setPlatformVersion(platform.version())
-            .setMode(mode(settings.focus()))
+        final Run.Builder out = Run.newBuilder()
             .setSettings(recorded)
             .setStartedBy(settings.startedBy())
-            .addAllWarnings(context.warnings())
-            .addAllModules(modules.stream().map(ProfilerModule::id).toList());
+            .addAllWarnings(context.warnings());
 
         if (sampler != null) {
             out.setAsyncProfilerVersion(AsyncProfilerControl.version());
@@ -572,16 +597,9 @@ public final class Profile {
         return out;
     }
 
-    private Metadata metadata(final Metadata.StopReason reason, final long end) {
-        final long endEpochMillis =
-            clock.startEpochNanos() / 1_000_000L + TimeUnit.NANOSECONDS.toMillis(end - clock.startNano());
-        final Metadata.Builder out = startMetadata()
-            .clearWarnings()
-            .addAllWarnings(context.warnings())
-            .setEndEpochMillis(endEpochMillis)
-            .setDurationMicros(clock.sinceStartMicros(end))
-            .setStopReason(reason)
-            .setParts(partIndex);
+    private Run run() {
+        // the warnings are read again, so they include everything warned since the start
+        final Run.Builder out = startRun().setParts(partIndex);
 
         if (settings.focus() != null) {
             out.addAllFocusChain(timeline.focusChain());

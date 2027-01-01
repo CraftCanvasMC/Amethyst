@@ -114,8 +114,8 @@ public final class StartCommand implements Subcommand {
         }
 
         Feedback.reply(source, ProfileMessages.started(profile), true);
-        profile.finished().whenComplete((report, thrown) -> {
-            final Component finished = ProfileMessages.finished(profile, report, thrown);
+        profile.finished().whenComplete((outcome, thrown) -> {
+            final Component finished = ProfileMessages.finished(profile, outcome, thrown);
             if (thrown == null || thrown instanceof CancellationException) {
                 Feedback.reply(source, finished, true);
             }

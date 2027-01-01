@@ -23,7 +23,6 @@ dependencies {
     compileOnly(libs.log4j.api)
 
     implementation(project(":amethyst-common"))
-    runtimeOnly(libs.snakeyaml)
 
     compileOnly(libs.jetbrains.annotations)
 }

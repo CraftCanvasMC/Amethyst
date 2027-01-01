@@ -1,12 +1,14 @@
 package io.canvasmc.amethyst.profile;
 
-import com.google.protobuf.MessageLite;
-import io.canvasmc.amethyst.proto.Metadata;
-import io.canvasmc.amethyst.proto.PartInfo;
-import io.canvasmc.amethyst.proto.Report;
-import io.canvasmc.amethyst.proto.Section;
+import com.google.protobuf.ByteString;
+import io.canvasmc.amethyst.proto.Body;
+import io.canvasmc.amethyst.proto.Header;
+import io.canvasmc.amethyst.proto.MetaFile;
+import io.canvasmc.amethyst.proto.PartFile;
+import io.canvasmc.amethyst.proto.ReportFile;
+import io.canvasmc.amethyst.proto.Run;
+import io.canvasmc.amethyst.proto.StopReason;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -25,19 +27,11 @@ public final class ReportFiles {
     public static final String REPORT_SUFFIX = ".report";
     public static final String PARTS_SUFFIX = ".parts";
     public static final String PART_SUFFIX = ".part";
+    public static final String META_FILE = "profile.ameta";
 
     // note: zero padded so sorting by name matches numeric order, 10.part wont come before 2.part
     public static final String NUM_FORM = "%05d";
 
-    public static final String METADATA = "metadata";
-    public static final String TIMELINE = "timeline";
-    public static final String SAMPLES = "samples";
-
-    // internal sections start with _, they only live in the parts and are dropped when stitched
-    public static final String PART_INFO = "_part";
-    public static final String START_METADATA = "_metadata";
-
-    private static final int BUFFER = 1 << 16;
     private static final int XZ_PRESET = 6;
     private static final int XZ_DICTIONARY = 4 << 20;
     private static final int XZ_DEPTH_LIMIT = 512;
@@ -45,18 +39,21 @@ public final class ReportFiles {
     private ReportFiles() {
     }
 
-    public static Section section(final String id, final MessageLite message) {
-        return Section.newBuilder()
-            .setId(id)
-            .setData(message.toByteString())
-            .build();
-    }
-
     public static Path partFile(final Path parts, final int index, final String suffix) {
         return parts.resolve(String.format(NUM_FORM, index) + suffix);
     }
 
-    public static void writePart(final Path parts, final int index, final Report part) throws IOException {
+    public static void writeMeta(final Path parts, final MetaFile meta) throws IOException {
+        final Path file = parts.resolve(META_FILE);
+        final Path temporary = parts.resolve(META_FILE + ".tmp");
+        try (final OutputStream out = Files.newOutputStream(temporary)) {
+            meta.writeTo(out);
+        }
+
+        Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    public static void writePart(final Path parts, final int index, final PartFile part) throws IOException {
         final Path file = partFile(parts, index, PART_SUFFIX);
         final Path temporary = parts.resolve(file.getFileName() + ".tmp");
         try (final OutputStream out = Files.newOutputStream(temporary)) {
@@ -66,17 +63,36 @@ public final class ReportFiles {
         Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    public static void stitch(final Path parts, final List<Section> closing, final Path report) throws IOException {
+    public static void stitch(
+        final Path parts,
+        final Body closing,
+        final Header header,
+        final Path report
+    ) throws IOException {
         final List<Path> files = parts(parts);
+
+        // finishing writes the xz footer, theres nothing to close in memory
+        final ByteString.Output compressed = ByteString.newOutput();
+        final XZOutputStream xz = xz(compressed);
+        write(files, closing, xz);
+        xz.finish();
+
+        final ReportFile file = ReportFile.newBuilder()
+            .setHeader(header)
+            .setBody(compressed.toByteString())
+            .build();
+
         final Path temporary = report.resolveSibling(report.getFileName() + ".tmp");
-        try (final OutputStream out = xz(Files.newOutputStream(temporary))) {
-            write(files, closing, out);
+        try {
+            try (final OutputStream out = Files.newOutputStream(temporary)) {
+                file.writeTo(out);
+            }
+
+            Files.move(temporary, report, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (final IOException | RuntimeException thrown) {
             Files.deleteIfExists(temporary);
             throw thrown;
         }
-
-        Files.move(temporary, report, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
     static List<Path> parts(final Path parts) throws IOException {
@@ -95,37 +111,40 @@ public final class ReportFiles {
             return false;
         }
 
-        final Metadata.Builder metadata = Metadata.newBuilder();
-        long endMicros = 0L;
-        for (final Path file : List.of(files.getFirst(), files.getLast())) {
-            try (final InputStream in = Files.newInputStream(file)) {
-                for (final Section section : Report.parseFrom(in).getSectionsList()) {
-                    switch (section.getId()) {
-                        case START_METADATA -> metadata.mergeFrom(section.getData());
-                        case PART_INFO -> {
-                            final long toMicros = PartInfo.parseFrom(section.getData()).getToMicros();
-                            endMicros = Math.max(endMicros, toMicros);
-                        }
-                        default -> {
-                        }
-                    }
-                }
-            }
+        // parts are written in order, so the last one ends latest
+        final PartFile last;
+        try (final InputStream in = Files.newInputStream(files.getLast())) {
+            last = PartFile.parseFrom(in);
         }
 
-        metadata
-            .setStopReason(Metadata.StopReason.STOP_REASON_RECOVERED)
+        MetaFile meta;
+        boolean metaLost = false;
+        try (final InputStream in = Files.newInputStream(parts.resolve(META_FILE))) {
+            meta = MetaFile.parseFrom(in);
+        } catch (final IOException _) {
+            // the parts are still worth a report, only the start of the profile is unknown
+            meta = MetaFile.getDefaultInstance();
+            metaLost = true;
+        }
+
+        final Header.Builder header = meta.getHeader().toBuilder()
+            .setDurationMicros(last.getInfo().getToMicros())
+            .setStopReason(StopReason.STOP_REASON_RECOVERED);
+        final Run.Builder run = meta.getRun().toBuilder()
             .setParts(files.size())
-            .setDurationMicros(endMicros)
             .addWarnings(
                 "Recovered after the server stopped without saving the profile, the time after the last part is missing"
             );
 
-        if (metadata.getStartEpochMillis() != 0L) {
-            metadata.setEndEpochMillis(metadata.getStartEpochMillis() + endMicros / 1000L);
+        if (metaLost) {
+            header.setFormatVersion(FORMAT_VERSION);
+            run.addWarnings(
+                "Recovered without the meta file of the profile, it was missing or unreadable so the start time, the"
+                    + " mode and the settings are unknown"
+            );
         }
 
-        stitch(parts, List.of(section(METADATA, metadata.build())), report);
+        stitch(parts, Body.newBuilder().setRun(run).build(), header.build(), report);
         return true;
     }
 
@@ -145,34 +164,23 @@ public final class ReportFiles {
 
     private static void write(
         final List<Path> files,
-        final List<Section> closing,
+        final Body closing,
         final OutputStream out
     ) throws IOException {
         for (final Path file : files) {
-            final Report part;
+            final PartFile part;
             try (final InputStream in = Files.newInputStream(file)) {
-                part = Report.parseFrom(in);
+                part = PartFile.parseFrom(in);
             }
 
-            final Report.Builder kept = Report.newBuilder().setFormatVersion(FORMAT_VERSION);
-            for (final Section section : part.getSectionsList()) {
-                if (!section.getId().startsWith("_")) {
-                    kept.addSections(section);
-                }
-            }
-
-            kept.build().writeTo(out);
+            part.getBody().writeTo(out);
         }
 
-        Report.newBuilder()
-            .setFormatVersion(FORMAT_VERSION)
-            .addAllSections(closing)
-            .build()
-            .writeTo(out);
+        closing.writeTo(out);
     }
 
     // stitching only happens once per profile, so its worth the extra cpu usage for a smaller file
-    private static OutputStream xz(final OutputStream out) throws IOException {
+    private static XZOutputStream xz(final OutputStream out) throws IOException {
         final LZMA2Options options;
         try {
             options = new LZMA2Options(XZ_PRESET);
@@ -185,6 +193,6 @@ public final class ReportFiles {
         options.setNiceLen(LZMA2Options.NICE_LEN_MAX);
         options.setDepthLimit(XZ_DEPTH_LIMIT);
 
-        return new XZOutputStream(new BufferedOutputStream(out, BUFFER), options);
+        return new XZOutputStream(out, options);
     }
 }

@@ -5,18 +5,21 @@ import io.canvasmc.amethyst.mod.common.AmethystCommand;
 import io.canvasmc.amethyst.module.ModuleRegistry;
 import io.canvasmc.amethyst.profile.Profile;
 import io.canvasmc.amethyst.profile.ProfileSettings;
-import io.canvasmc.amethyst.proto.Metadata;
+import io.canvasmc.amethyst.proto.StopReason;
 import io.canvasmc.amethyst.sampler.SamplerSettings;
 import io.canvasmc.amethyst.timeline.Focus;
 import io.canvasmc.amethyst.timeline.FocusArea;
+import io.canvasmc.amethyst.upload.ProfileOutcome;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
@@ -93,7 +96,7 @@ public final class ProfileMessages {
     public static Component finished(
         final Profile profile,
         @Nullable
-        final Path report,
+        final ProfileOutcome outcome,
         @Nullable
         final Throwable thrown
     ) {
@@ -101,7 +104,7 @@ public final class ProfileMessages {
             return line(false, text("Cancelled, nothing saved", PRIMARY));
         }
 
-        if (thrown != null || report == null) {
+        if (thrown != null || outcome == null) {
             final String why = thrown == null ? "unknown" : String.valueOf(thrown.getMessage());
             return Feedback.error(
                 "Couldn't save the report: " + why,
@@ -110,30 +113,40 @@ public final class ProfileMessages {
         }
 
         final MutableComponent saved = line(false);
-        final Metadata.StopReason reason = profile.stopReason();
-        if (reason == Metadata.StopReason.STOP_REASON_TIMEOUT) {
+        final StopReason reason = profile.stopReason();
+        if (reason == StopReason.STOP_REASON_TIMEOUT) {
             saved.append(text("Time's up, ", PRIMARY));
         }
-        else if (reason == Metadata.StopReason.STOP_REASON_SHUTDOWN) {
+        else if (reason == StopReason.STOP_REASON_SHUTDOWN) {
             saved.append(text("Server stopping, ", PRIMARY));
         }
 
-        saved.append(text("Saved ", GOOD)).append(file(report, profile.settings()));
+        switch (outcome) {
+            case ProfileOutcome.Uploaded uploaded -> saved.append(text("Uploaded ", GOOD)).append(link(uploaded.url()));
+            case ProfileOutcome.Saved kept ->
+                saved.append(text("Saved ", GOOD)).append(file(kept.file(), profile.settings()));
+        }
 
         final long elapsed = System.nanoTime() - profile.clock().startNano();
         final MutableComponent details = text(duration(Duration.ofNanos(elapsed)), INFORMATION)
             .append(text(SEPARATOR, LIST))
             .append(text(profile.parts() + (profile.parts() == 1 ? " part" : " parts"), INFORMATION));
 
-        try {
-            final long bytes = Files.size(report);
-            details.append(text(SEPARATOR, LIST)).append(text(size(bytes), INFORMATION));
-        } catch (final IOException _) {
-            // the size is only a detail
+        if (outcome instanceof ProfileOutcome.Saved kept) {
+            try {
+                final long bytes = Files.size(kept.file());
+                details.append(text(SEPARATOR, LIST)).append(text(size(bytes), INFORMATION));
+            } catch (final IOException _) {
+                // the size is only a detail
+            }
         }
 
         if (!profile.warnings().isEmpty()) {
             details.append(text(SEPARATOR, LIST)).append(warnings(profile));
+        }
+
+        if (outcome instanceof ProfileOutcome.Saved kept && kept.uploadError() != null) {
+            return lines(List.of(saved, sub(details), sub(text("Not uploaded: " + kept.uploadError(), WARN))));
         }
 
         return lines(List.of(saved, sub(details)));
@@ -283,6 +296,12 @@ public final class ProfileMessages {
     private static Component bar(final double progress) {
         final int filled = (int) Math.round(Math.clamp(progress, 0.0, 1.0) * BAR_SEGMENTS);
         return text(BLOCK.repeat(filled), HEADER).append(text(BLOCK.repeat(BAR_SEGMENTS - filled), LIST));
+    }
+
+    private static Component link(final URI url) {
+        return text(url.toString(), INFORMATION).withStyle((style) -> style
+            .withUnderlined(true)
+            .withClickEvent(new ClickEvent.OpenUrl(url)));
     }
 
     private static Component file(final Path report, final ProfileSettings settings) {

@@ -1,0 +1,11 @@
+remote:
+  # where profiles are uploaded to
+  worker-url: https://noodle.canvasmc.io
+  # where profiles are viewed from
+  viewer-url: https://amethyst.canvasmc.io
+  # an API token from the panel, empty uploads anonymously
+  token: ""
+
+upload:
+  # should profiles be uploaded when done
+  automatic: true

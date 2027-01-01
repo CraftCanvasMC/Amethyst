@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package amethyst;
+
+option java_package = "io.canvasmc.amethyst.proto";
+option java_multiple_files = true;
+option java_outer_classname = "PartProtos";
+
+import "body.proto";
+import "report.proto";
+import "run.proto";
+
+// written once when a profile starts, its what recovery builds the header and the run of the report from
+message MetaFile {
+    Header header = 1;
+    Run run = 2;
+}
+
+message PartFile {
+    PartInfo info = 1;
+    Body body = 2;
+}
+
+// "_part", written into every part file on disk, never into a report
+message PartInfo {
+    int32 index = 1;
+    int64 from_micros = 2;
+    int64 to_micros = 3;
+}

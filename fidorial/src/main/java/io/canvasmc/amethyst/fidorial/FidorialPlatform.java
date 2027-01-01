@@ -1,6 +1,7 @@
 package io.canvasmc.amethyst.fidorial;
 
 import fr.fidorial.Server;
+import fr.fidorial.plugin.PluginMeta;
 import fr.fidorial.world.World;
 import io.canvasmc.amethyst.PlatformImplementation;
 import io.canvasmc.amethyst.environment.ConfigFile;
@@ -23,10 +24,12 @@ final class FidorialPlatform implements PlatformImplementation {
     );
 
     private final Server server;
+    private final PluginMeta meta;
     private final Path reports;
 
-    FidorialPlatform(final Server server, final Path reports) {
+    FidorialPlatform(final Server server, final PluginMeta meta, final Path reports) {
         this.server = server;
+        this.meta = meta;
         this.reports = reports;
     }
 
@@ -38,6 +41,16 @@ final class FidorialPlatform implements PlatformImplementation {
     @Override
     public String name() {
         return server.brandName();
+    }
+
+    @Override
+    public String profilerVersion() {
+        return meta.version();
+    }
+
+    @Override
+    public String minecraftVersion() {
+        return server.buildSpecification().minecraftVersion().id();
     }
 
     @Override

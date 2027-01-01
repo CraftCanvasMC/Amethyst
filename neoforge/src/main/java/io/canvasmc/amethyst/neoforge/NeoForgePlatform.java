@@ -14,11 +14,20 @@ import net.neoforged.neoforgespi.locating.IModFile;
 
 final class NeoForgePlatform extends MinecraftPlatform {
 
+    private static final String MOD_ID = "amethyst";
+
     private final SourceResolver sources = new ModSources(mods());
 
     @Override
     public String name() {
         return "NeoForge";
+    }
+
+    @Override
+    public String profilerVersion() {
+        return ModList.get().getModContainerById(MOD_ID)
+            .map((mod) -> mod.getModInfo().getVersion().toString())
+            .orElse("");
     }
 
     @Override

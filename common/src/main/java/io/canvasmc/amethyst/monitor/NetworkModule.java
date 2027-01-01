@@ -6,6 +6,7 @@ import io.canvasmc.amethyst.hooks.ProfilerHooks;
 import io.canvasmc.amethyst.module.ModuleContext;
 import io.canvasmc.amethyst.module.Part;
 import io.canvasmc.amethyst.module.ProfilerModule;
+import io.canvasmc.amethyst.proto.Body;
 import io.canvasmc.amethyst.proto.Network;
 import io.canvasmc.amethyst.proto.NetworkSample;
 import io.canvasmc.amethyst.proto.PacketType;
@@ -114,16 +115,15 @@ public final class NetworkModule<C, P> implements ProfilerModule {
     }
 
     @Override
-    public Network write(final ModuleContext context, final Part _part) {
+    public void write(final ModuleContext context, final Part _part, final Body.Builder out) {
         // only the types new since the previous part, their index is their place in the table
         synchronized (typeTable) {
             part.addAllPacketTypes(typeTable.subList(writtenTypes, typeTable.size()));
             writtenTypes = typeTable.size();
         }
 
-        final Network out = part.build();
+        out.setNetwork(part);
         part = Network.newBuilder();
-        return out;
     }
 
     @Override

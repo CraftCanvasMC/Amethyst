@@ -1,7 +1,6 @@
 package io.canvasmc.amethyst.module;
 
-import com.google.protobuf.MessageLite;
-import org.jspecify.annotations.Nullable;
+import io.canvasmc.amethyst.proto.Body;
 
 /**
  * One kind of data a profile collects next to the samples, written once per {@link Part}
@@ -20,8 +19,7 @@ public interface ProfilerModule {
     default void stop(final ModuleContext context) {
     }
 
-    @Nullable
-    MessageLite write(final ModuleContext context, final Part part);
+    void write(final ModuleContext context, final Part part, final Body.Builder out);
 
     default void close(final ModuleContext context) {
     }

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package amethyst;
+
+option java_package = "io.canvasmc.amethyst.proto";
+option java_multiple_files = true;
+option java_outer_classname = "BodyProtos";
+
+import "configs.proto";
+import "gc.proto";
+import "network.proto";
+import "run.proto";
+import "samples.proto";
+import "server.proto";
+import "system.proto";
+import "timeline.proto";
+
+message Body {
+    Run run = 1;
+    SystemInfo system = 2;
+    Timeline timeline = 3;
+    Samples samples = 4;
+    Server server = 5;
+    Network network = 6;
+    repeated GcEvent gc_events = 7;
+    repeated ConfigFile config_files = 8;
+}
