@@ -14,7 +14,7 @@ public final class AmethystPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TickListener(), this);
         getLifecycleManager().registerEventHandler(
             LifecycleEvents.COMMANDS,
-            (event) -> AmethystCommand.register(event.registrar(), this, platform)
+            (event) -> AmethystCommand.register(event.registrar(), this)
         );
         platform.serverStarting();
     }

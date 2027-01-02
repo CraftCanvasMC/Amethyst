@@ -18,6 +18,12 @@ repositories {
     maven("https://repo.euphyllia.moe/repository/maven-public/")
 }
 
+sourceSets.main {
+    java.srcDir(isolated.rootProject.projectDirectory.dir("mod-common/src/main/java"))
+    java.include("io/canvasmc/amethyst/fidorial/**", "io/canvasmc/amethyst/mod/common/command/**")
+    java.exclude("io/canvasmc/amethyst/mod/common/command/Arguments.java")
+}
+
 dependencies {
     compileOnly(libs.fidorial.api)
     compileOnly(libs.log4j.api)

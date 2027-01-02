@@ -1,23 +1,21 @@
 package io.canvasmc.amethyst.mod.common.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 
-public final class StatusCommand implements Subcommand {
+public final class StatusCommand<S> {
 
-    private final StatusLine now;
+    private final StatusLine<S> now;
 
-    public StatusCommand(final StatusLine now) {
+    public StatusCommand(final StatusLine<S> now) {
         this.now = now;
     }
 
-    @Override
-    public LiteralCommandNode<CommandSourceStack> build() {
-        return Commands.literal("status").executes((context) -> {
-            final CommandSourceStack source = context.getSource();
-            Feedback.reply(source, ProfileMessages.status(StopCommand.running(), source.getServer(), this.now), false);
+    public LiteralCommandNode<S> build() {
+        return LiteralArgumentBuilder.<S>literal("status").executes((context) -> {
+            final S source = context.getSource();
+            Feedback.reply(source, ProfileMessages.status(StopCommand.running(), source, this.now), false);
             return Command.SINGLE_SUCCESS;
         }).build();
     }

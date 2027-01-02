@@ -7,5 +7,5 @@ authors: [coredex-source, Dueris, CanvasMC Team]
 website: https://github.com/CraftCanvasMC/Amethyst
 permissions:
   amethyst.command:
-    description: Lets you use /amethyst
+    description: Lets you use /profiler
     default: op

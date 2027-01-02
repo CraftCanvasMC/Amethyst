@@ -34,6 +34,11 @@ final class PaperPlatform implements PlatformImplementation {
     }
 
     @Override
+    public int sectionShift() {
+        return 0;
+    }
+
+    @Override
     public List<ConfigFile> configFiles() {
         return List.of(
             config("server.properties", ConfigFile.Format.PROPERTIES),
@@ -47,10 +52,6 @@ final class PaperPlatform implements PlatformImplementation {
     @Override
     public List<String> hiddenConfigPaths() {
         return List.of("database", "proxies.velocity.secret", "world-settings.*.seed-*", "feature-seeds");
-    }
-
-    public Path reports() {
-        return directory().resolve("amethyst");
     }
 
     public void serverStarting() {

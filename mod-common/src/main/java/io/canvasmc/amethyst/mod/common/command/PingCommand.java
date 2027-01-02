@@ -1,16 +1,13 @@
 package io.canvasmc.amethyst.mod.common.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.canvasmc.amethyst.mod.common.command.CommandAdapter.Ping;
 import java.util.Arrays;
 import java.util.List;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.level.ServerPlayer;
 
 import static io.canvasmc.amethyst.mod.common.command.Feedback.ERROR;
 import static io.canvasmc.amethyst.mod.common.command.Feedback.GOOD;
@@ -30,18 +27,18 @@ public final class PingCommand implements Subcommand {
     private static final int WARN_MS = 250;
 
     @Override
-    public LiteralCommandNode<CommandSourceStack> build() {
-        return Commands.literal("ping")
+    public <S> LiteralCommandNode<S> build() {
+        return LiteralArgumentBuilder.<S>literal("ping")
             .executes((context) -> everyone(context.getSource()))
             .then(
-                Commands.argument(PLAYER, EntityArgument.player())
-                    .executes((context) -> one(context.getSource(), EntityArgument.getPlayer(context, PLAYER)))
+                PingCommand.<S>player()
+                    .executes((context) -> one(context.getSource(), Feedback.<S>adapter().player(context, PLAYER)))
             )
             .build();
     }
 
-    private static int everyone(final CommandSourceStack source) throws CommandSyntaxException {
-        final List<ServerPlayer> players = source.getServer().getPlayerList().getPlayers();
+    private static <S> int everyone(final S source) throws CommandSyntaxException {
+        final List<Ping> players = Feedback.<S>adapter().players(source);
         if (players.isEmpty()) {
             throw Feedback.fail("Nobody is online");
         }
@@ -49,13 +46,13 @@ public final class PingCommand implements Subcommand {
         final int[] pings = new int[players.size()];
         long total = 0L;
         for (int i = 0; i < pings.length; i++) {
-            pings[i] = players.get(i).connection.latency();
+            pings[i] = players.get(i).latency();
             total += pings[i];
         }
 
         Arrays.sort(pings);
         final int average = (int) (total / pings.length);
-        final Component stats = text("Average ", PRIMARY)
+        final Text stats = text("Average ", PRIMARY)
             .append(ms(average))
             .append(text(SEPARATOR, LIST))
             .append(text("median ", PRIMARY))
@@ -80,12 +77,12 @@ public final class PingCommand implements Subcommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int one(final CommandSourceStack source, final ServerPlayer player) {
+    private static <S> int one(final S source, final Ping player) {
         Feedback.reply(
             source,
-            line(false, text(player.getScoreboardName(), SECONDARY))
+            line(false, text(player.name(), SECONDARY))
                 .append(text(" has a ping of ", PRIMARY))
-                .append(ms(player.connection.latency())),
+                .append(ms(player.latency())),
             false
         );
         return Command.SINGLE_SUCCESS;
@@ -96,7 +93,11 @@ public final class PingCommand implements Subcommand {
         return sorted[Math.clamp(rank - 1, 0, sorted.length - 1)];
     }
 
-    private static MutableComponent ms(final int ping) {
+    private static <S> RequiredArgumentBuilder<S, ?> player() {
+        return RequiredArgumentBuilder.argument(PLAYER, Feedback.<S>adapter().player());
+    }
+
+    private static Text ms(final int ping) {
         final int color = ping < GOOD_MS ? GOOD : ping < WARN_MS ? WARN : ERROR;
         return text(ping + "ms", color);
     }

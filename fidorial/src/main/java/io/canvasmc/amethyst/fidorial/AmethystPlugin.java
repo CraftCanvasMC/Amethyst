@@ -36,7 +36,7 @@ public final class AmethystPlugin implements Plugin {
 
         hooks = new RegionHooks(server);
         server.scheduler().addObserver(hooks);
-        server.commands().register(context.meta(), AmethystCommand.create(platform));
+        server.commands().register(context.meta(), AmethystCommand.create());
     }
 
     // runs before the server stops its regions

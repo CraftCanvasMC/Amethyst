@@ -1,7 +1,6 @@
 package io.canvasmc.amethyst.mod.common.command;
 
 import io.canvasmc.amethyst.environment.Redaction;
-import io.canvasmc.amethyst.mod.common.AmethystCommand;
 import io.canvasmc.amethyst.module.ModuleRegistry;
 import io.canvasmc.amethyst.profile.Profile;
 import io.canvasmc.amethyst.profile.ProfileSettings;
@@ -17,9 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 
 import static io.canvasmc.amethyst.mod.common.command.Feedback.DIM;
@@ -47,16 +43,16 @@ import static io.canvasmc.amethyst.mod.common.command.Feedback.text;
 @SuppressWarnings("UnnecessaryUnicodeEscape")
 public final class ProfileMessages {
 
-    public static final String STOP = "/" + AmethystCommand.NAME + " stop";
-    public static final String CANCEL = "/" + AmethystCommand.NAME + " cancel";
-    public static final String STATUS = "/" + AmethystCommand.NAME + " status";
+    public static final String STOP = "/" + CommandTree.NAME + " stop";
+    public static final String CANCEL = "/" + CommandTree.NAME + " cancel";
+    public static final String STATUS = "/" + CommandTree.NAME + " status";
     private static final int BAR_SEGMENTS = 15;
     private static final String BLOCK = "\u25A0";
 
     private ProfileMessages() {
     }
 
-    public static Component alreadyRunning(final Profile active) {
+    public static Text alreadyRunning(final Profile active) {
         if (active.stopping()) {
             return Feedback.error("The last profile is still saving");
         }
@@ -64,10 +60,10 @@ public final class ProfileMessages {
         return line(true, text("A profile is already running", ERROR), text(SEPARATOR, DIM), command(STATUS));
     }
 
-    public static Component started(final Profile profile) {
+    public static Text started(final Profile profile) {
         final ProfileSettings settings = profile.settings();
-        final List<Component> out = new ArrayList<>();
-        final MutableComponent first = line(false, text("Profiling ", PRIMARY)).append(focus(settings.focus()));
+        final List<Text> out = new ArrayList<>();
+        final Text first = line(false, text("Profiling ", PRIMARY)).append(focus(settings.focus()));
         if (settings.timeout().isPositive()) {
             first.append(text(" for ", PRIMARY)).append(text(duration(settings.timeout()), INFORMATION));
         }
@@ -75,7 +71,7 @@ public final class ProfileMessages {
         out.add(first);
         out.add(sub(text("Saving as ", PRIMARY).append(file(profile.report(), settings))));
         out.add(sub(
-            Component.empty()
+            Text.empty()
                 .append(command(STOP))
                 .append(text(" to save, ", DIM))
                 .append(command(CANCEL))
@@ -90,7 +86,7 @@ public final class ProfileMessages {
         return lines(out);
     }
 
-    public static Component finished(
+    public static Text finished(
         final Profile profile,
         @Nullable
         final Path report,
@@ -109,7 +105,7 @@ public final class ProfileMessages {
             );
         }
 
-        final MutableComponent saved = line(false);
+        final Text saved = line(false);
         final Metadata.StopReason reason = profile.stopReason();
         if (reason == Metadata.StopReason.STOP_REASON_TIMEOUT) {
             saved.append(text("Time's up, ", PRIMARY));
@@ -121,7 +117,7 @@ public final class ProfileMessages {
         saved.append(text("Saved ", GOOD)).append(file(report, profile.settings()));
 
         final long elapsed = System.nanoTime() - profile.clock().startNano();
-        final MutableComponent details = text(duration(Duration.ofNanos(elapsed)), INFORMATION)
+        final Text details = text(duration(Duration.ofNanos(elapsed)), INFORMATION)
             .append(text(SEPARATOR, LIST))
             .append(text(profile.parts() + (profile.parts() == 1 ? " part" : " parts"), INFORMATION));
 
@@ -139,21 +135,21 @@ public final class ProfileMessages {
         return lines(List.of(saved, sub(details)));
     }
 
-    public static Component status(final Profile profile, final MinecraftServer server, final StatusLine now) {
+    public static <S> Text status(final Profile profile, final S source, final StatusLine<S> now) {
         final ProfileSettings settings = profile.settings();
         final Duration elapsed = Duration.ofNanos(System.nanoTime() - profile.clock().startNano());
-        final List<Component> out = new ArrayList<>();
+        final List<Text> out = new ArrayList<>();
 
         out.add(
-            Component.empty()
-                .append(text("Amethyst Profile", HEADER).withStyle((style) -> style.withBold(true)))
+            Text.empty()
+                .append(text("Amethyst Profile", HEADER).bold())
                 .append(hover(
                     text(SEPARATOR + base(profile.report()), DIM),
                     text(Redaction.redact(profile.report().toAbsolutePath().toString()), DIM)
                 ))
         );
 
-        final MutableComponent running = text(duration(elapsed), INFORMATION);
+        final Text running = text(duration(elapsed), INFORMATION);
         if (settings.timeout().isPositive()) {
             running
                 .append(text(" of ", PRIMARY))
@@ -176,7 +172,7 @@ public final class ProfileMessages {
                 .append(text(duration(Duration.ofNanos(interval - elapsed.toNanos() % interval)), INFORMATION))
         ));
 
-        out.add(item("Now: ", now.now(profile, server)));
+        out.add(item("Now: ", now.now(profile, source)));
         out.add(item("Sampler: ", sampler(settings.sampler())));
         out.add(item("Modules: ", modules(settings)));
         out.add(item("Started by: ", text(settings.startedBy(), INFORMATION)));
@@ -192,7 +188,7 @@ public final class ProfileMessages {
         return lines(out);
     }
 
-    public static Component focus(
+    public static Text focus(
         @Nullable
         final Focus focus
     ) {
@@ -210,8 +206,8 @@ public final class ProfileMessages {
         };
     }
 
-    public static Component serverTick(final MinecraftServer server) {
-        final double mspt = server.getAverageTickTimeNanos() / 1.0E6;
+    public static Text serverTick(final long averageTickNanos) {
+        final double mspt = averageTickNanos / 1.0E6;
         final double tps = mspt <= 50.0 ? 20.0 : 1000.0 / mspt;
         final int color = mspt < 40.0 ? GOOD : mspt < 50.0 ? WARN : ERROR;
         return text(String.format(Locale.ROOT, "%.2f", tps), color)
@@ -240,7 +236,7 @@ public final class ProfileMessages {
         return out;
     }
 
-    private static Component sampler(
+    private static Text sampler(
         @Nullable
         final SamplerSettings sampler
     ) {
@@ -258,8 +254,8 @@ public final class ProfileMessages {
             .append(text(" every " + sampler.cpuInterval().toMillis() + "ms", DIM));
     }
 
-    private static Component modules(final ProfileSettings settings) {
-        final MutableComponent out = Component.empty();
+    private static Text modules(final ProfileSettings settings) {
+        final Text out = Text.empty();
 
         boolean first = true;
         for (final String id : ModuleRegistry.ids()) {
@@ -274,19 +270,19 @@ public final class ProfileMessages {
         return out;
     }
 
-    private static Component warnings(final Profile profile) {
+    private static Text warnings(final Profile profile) {
         final List<String> warnings = profile.warnings();
         final String count = warnings.size() + (warnings.size() == 1 ? " warning" : " warnings");
         return hover(text(count, WARN), text(String.join("\n", warnings), WARN));
     }
 
-    private static Component bar(final double progress) {
+    private static Text bar(final double progress) {
         final int filled = (int) Math.round(Math.clamp(progress, 0.0, 1.0) * BAR_SEGMENTS);
         return text(BLOCK.repeat(filled), HEADER).append(text(BLOCK.repeat(BAR_SEGMENTS - filled), LIST));
     }
 
-    private static Component file(final Path report, final ProfileSettings settings) {
-        final Component details = Component.empty()
+    private static Text file(final Path report, final ProfileSettings settings) {
+        final Text details = Text.empty()
             .append(text("Sampler: ", PRIMARY))
             .append(sampler(settings.sampler()))
             .append(text("\nModules: ", PRIMARY))
