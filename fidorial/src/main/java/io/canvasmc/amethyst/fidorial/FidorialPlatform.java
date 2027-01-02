@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class FidorialPlatform implements PlatformImplementation {
+
     private static final List<String> CONFIGS = List.of("config/fidorial.yaml", "config/fidorial-world-default.yaml");
     private static final String WORLD_CONFIG = "fidorial/fidorial-world.yaml";
 
@@ -71,11 +72,13 @@ final class FidorialPlatform implements PlatformImplementation {
         return HIDDEN_CONFIG_PATHS;
     }
 
-    Path reports() {
+    @Override
+    public Path reports() {
         return reports;
     }
 
-    int sectionShift() {
+    @Override
+    public int sectionShift() {
         return server.scheduler().regionSectionShift();
     }
 }

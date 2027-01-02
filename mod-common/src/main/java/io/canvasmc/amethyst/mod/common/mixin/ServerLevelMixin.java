@@ -1,8 +1,8 @@
 package io.canvasmc.amethyst.mod.common.mixin;
 
-import io.canvasmc.amethyst.mod.common.Worlds;
 import io.canvasmc.amethyst.hooks.HookSession;
 import io.canvasmc.amethyst.hooks.ProfilerHooks;
+import io.canvasmc.amethyst.mod.common.Worlds;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
 
 public final class AmethystMod implements ModInitializer {
+
     private static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("amethyst", "command");
 
     @Override
@@ -25,7 +26,7 @@ public final class AmethystMod implements ModInitializer {
                 ? PermissionPredicates.require(PERMISSION, PermissionLevel.ADMINS)
                 : AmethystCommand.ADMINS;
         CommandRegistrationCallback.EVENT.register(
-            (dispatcher, _, _) -> AmethystCommand.register(dispatcher, platform, permission)
+            (dispatcher, _, _) -> AmethystCommand.register(dispatcher, permission)
         );
         ServerLifecycleEvents.SERVER_STARTING.register((_) -> platform.serverStarting());
         ServerLifecycleEvents.SERVER_STOPPING.register((_) -> platform.serverStopping());

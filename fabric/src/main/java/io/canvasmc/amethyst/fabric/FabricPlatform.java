@@ -15,6 +15,7 @@ import net.fabricmc.loader.api.metadata.ModMetadata;
 import net.fabricmc.loader.api.metadata.Person;
 
 final class FabricPlatform extends MinecraftPlatform {
+
     private final SourceResolver sources = new ModSources(mods());
 
     @Override

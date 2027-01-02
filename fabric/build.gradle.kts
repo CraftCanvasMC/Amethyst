@@ -1,6 +1,7 @@
 plugins {
     java
     alias(libs.plugins.fabric.loom)
+    id("publish-conventions")
 }
 
 val minecraft = sc.current.version
@@ -59,5 +60,23 @@ tasks.processResources {
     inputs.properties(properties)
     filesMatching("fabric.mod.json") {
         expand(properties)
+    }
+}
+
+val modCommonJar = tasks.register<Jar>("modCommonJar") {
+    archiveBaseName = "mod-common"
+    from(sourceSets.main.map { it.output.classesDirs }) {
+        include("io/canvasmc/amethyst/mod/common/**")
+        exclude("io/canvasmc/amethyst/mod/common/mixin/**")
+        exclude("io/canvasmc/amethyst/mod/common/ModSources*")
+    }
+}
+
+publishing {
+    publications {
+        register<MavenPublication>("modCommon") {
+            artifactId = "mod-common"
+            artifact(modCommonJar)
+        }
     }
 }

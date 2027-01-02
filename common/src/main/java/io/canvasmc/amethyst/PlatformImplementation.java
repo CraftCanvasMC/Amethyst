@@ -73,6 +73,12 @@ public interface PlatformImplementation {
         return Path.of("").toAbsolutePath();
     }
 
+    default Path reports() {
+        return directory().resolve("amethyst");
+    }
+
+    int sectionShift();
+
     @Unmodifiable
     default List<ConfigFile> configFiles() {
         return List.of();

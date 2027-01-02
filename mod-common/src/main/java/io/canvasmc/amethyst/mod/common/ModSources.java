@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 public final class ModSources implements SourceResolver {
+
     private static final ClassLoader LOADER = ModSources.class.getClassLoader();
 
     private final List<Mod> mods;
@@ -56,6 +57,18 @@ public final class ModSources implements SourceResolver {
         return mixin == null ? null : mixins.computeIfAbsent(mixin, this::mod);
     }
 
+    @Nullable
+    private SourceInfo mod(final String mixin) {
+        final String file = mixin.replace('.', '/') + ".class";
+        for (final Mod mod : mods) {
+            if (mod.files().test(file)) {
+                return mod.source();
+            }
+        }
+
+        return null;
+    }
+
     private static Map<String, String> merged(final String className) {
         final Map<String, String> out = new HashMap<>();
         try {
@@ -71,18 +84,6 @@ public final class ModSources implements SourceResolver {
         }
 
         return out;
-    }
-
-    @Nullable
-    private SourceInfo mod(final String mixin) {
-        final String file = mixin.replace('.', '/') + ".class";
-        for (final Mod mod : mods) {
-            if (mod.files().test(file)) {
-                return mod.source();
-            }
-        }
-
-        return null;
     }
 
     public record Mod(SourceInfo source, List<Path> jars, Predicate<String> files) { }

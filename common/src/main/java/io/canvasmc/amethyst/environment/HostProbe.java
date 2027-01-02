@@ -23,7 +23,8 @@ public final class HostProbe {
     private static final Path MEM_INFO = Path.of("/proc/meminfo");
     private static final Pattern SPACE_COLON_SPACE = Pattern.compile("\\s+:\\s");
     private static final Pattern MEM_INFO_VALUE = Pattern.compile("^(\\w+):\\s*(\\d+) kB$");
-    private static final OperatingSystemMXBean OS_BEAN = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+    private static final OperatingSystemMXBean OS_BEAN =
+        (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
 
     private HostProbe() {
     }

@@ -20,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 final class AmethystCommand {
+
     private static final String PERMISSION = "amethyst.command";
 
     // the api has no packet hooks, so it would only ever be empty
@@ -80,6 +81,7 @@ final class AmethystCommand {
                 fail(source, "The profile couldn't be saved, check the log");
             }
         });
+
         return Command.SINGLE_SUCCESS;
     }
 

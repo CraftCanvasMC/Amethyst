@@ -25,6 +25,7 @@ import net.kyori.adventure.key.Key;
  * global one
  */
 final class RegionHooks implements RegionObserver {
+
     private final Server server;
 
     RegionHooks(final Server server) {
