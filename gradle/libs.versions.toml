@@ -13,6 +13,7 @@ protobuf-plugin = "0.10.1"
 fabric-loom = "1.20-SNAPSHOT"
 fabric-loader = "0.20.1"
 neoforge-moddev = "2.0.151"
+shadow = "9.6.1"
 fidorial-api = "26.4.1-build.+"
 
 [libraries]
@@ -38,3 +39,4 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 protobuf = { id = "com.google.protobuf", version.ref = "protobuf-plugin" }
 fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
 neoforge-moddev = { id = "net.neoforged.moddev", version.ref = "neoforge-moddev" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

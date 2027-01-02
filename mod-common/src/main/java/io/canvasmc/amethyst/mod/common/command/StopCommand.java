@@ -1,12 +1,11 @@
 package io.canvasmc.amethyst.mod.common.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.canvasmc.amethyst.profile.Profile;
 import io.canvasmc.amethyst.proto.Metadata;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 
 import static io.canvasmc.amethyst.mod.common.command.Feedback.DIM;
 import static io.canvasmc.amethyst.mod.common.command.Feedback.ELLIPSIS;
@@ -36,8 +35,8 @@ public final class StopCommand implements Subcommand {
     }
 
     @Override
-    public LiteralCommandNode<CommandSourceStack> build() {
-        return Commands.literal(this.cancel ? "cancel" : "stop").executes((context) -> {
+    public <S> LiteralCommandNode<S> build() {
+        return LiteralArgumentBuilder.<S>literal(this.cancel ? "cancel" : "stop").executes((context) -> {
             final Profile profile = running();
             final String doing = this.cancel ? "Cancelling" : "Saving";
             if (profile.stopping()) {

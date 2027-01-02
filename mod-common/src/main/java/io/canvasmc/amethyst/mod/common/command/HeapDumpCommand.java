@@ -1,6 +1,7 @@
 package io.canvasmc.amethyst.mod.common.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.sun.management.HotSpotDiagnosticMXBean;
@@ -16,8 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPOutputStream;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 
 import static io.canvasmc.amethyst.mod.common.command.Feedback.DIM;
 import static io.canvasmc.amethyst.mod.common.command.Feedback.ELLIPSIS;
@@ -41,24 +40,24 @@ public final class HeapDumpCommand implements Subcommand {
     private static final AtomicBoolean DUMPING = new AtomicBoolean();
 
     @Override
-    public LiteralCommandNode<CommandSourceStack> build() {
-        return Commands.literal("heapdump")
+    public <S> LiteralCommandNode<S> build() {
+        return LiteralArgumentBuilder.<S>literal("heapdump")
             .executes((context) -> dump(context.getSource(), false, false))
             .then(
-                Commands.literal(GC)
+                LiteralArgumentBuilder.<S>literal(GC)
                     .executes((context) -> dump(context.getSource(), true, false))
-                    .then(Commands.literal(COMPRESS).executes((context) -> dump(context.getSource(), true, true)))
+                    .then(LiteralArgumentBuilder.<S>literal(COMPRESS).executes((context) -> dump(context.getSource(), true, true)))
             )
             .then(
-                Commands.literal(COMPRESS)
+                LiteralArgumentBuilder.<S>literal(COMPRESS)
                     .executes((context) -> dump(context.getSource(), false, true))
-                    .then(Commands.literal(GC).executes((context) -> dump(context.getSource(), true, true)))
+                    .then(LiteralArgumentBuilder.<S>literal(GC).executes((context) -> dump(context.getSource(), true, true)))
             )
             .build();
     }
 
-    private static int dump(
-        final CommandSourceStack source,
+    private static <S> int dump(
+        final S source,
         final boolean gc,
         final boolean compress
     ) throws CommandSyntaxException {

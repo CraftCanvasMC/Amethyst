@@ -6,11 +6,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
 
 @SuppressWarnings("UnnecessaryUnicodeEscape")
 public final class Feedback {
@@ -31,59 +26,70 @@ public final class Feedback {
     private static final String GEM = "\u2726";
     private static final String BRANCH = "\u2570";
 
+    private static CommandAdapter<?> adapter;
+
     private Feedback() {
     }
 
-    public static void reply(final CommandSourceStack source, final Component message, final boolean broadcast) {
-        source.sendSuccess(() -> message, broadcast);
+    @SuppressWarnings("unchecked")
+    static <S> CommandAdapter<S> adapter() {
+        return (CommandAdapter<S>) adapter;
     }
 
-    public static void failure(final CommandSourceStack source, final Component message) {
-        source.sendFailure(message);
+    static void adapter(final CommandAdapter<?> adapter) {
+        Feedback.adapter = adapter;
+    }
+
+    public static <S> void reply(final S source, final Text message, final boolean broadcast) {
+        Feedback.<S>adapter().reply(source, message, broadcast);
+    }
+
+    public static <S> void failure(final S source, final Text message) {
+        Feedback.<S>adapter().failure(source, message);
     }
 
     public static CommandSyntaxException fail(final String message) {
         return fail(error(message));
     }
 
-    public static CommandSyntaxException fail(final Component message) {
-        return new SimpleCommandExceptionType(message).create();
+    public static CommandSyntaxException fail(final Text message) {
+        return new SimpleCommandExceptionType(adapter.message(message)).create();
     }
 
-    public static Component error(final String message) {
+    public static Text error(final String message) {
         return line(true, text(message, ERROR));
     }
 
-    public static Component error(final String message, final Component hint) {
+    public static Text error(final String message, final Text hint) {
         return lines(List.of(error(message), sub(hint)));
     }
 
-    public static MutableComponent line(final boolean error, final Component... parts) {
-        final MutableComponent out = Component.empty()
-            .append(text("[", LIST).withStyle((style) -> style.withBold(true)))
+    public static Text line(final boolean error, final Text... parts) {
+        final Text out = Text.empty()
+            .append(text("[", LIST).bold())
             .append(text(GEM, error ? ERROR : HEADER))
-            .append(text("]", LIST).withStyle((style) -> style.withBold(true)))
+            .append(text("]", LIST).bold())
             .append(" ");
-        for (final Component part : parts) {
+        for (final Text part : parts) {
             out.append(part);
         }
 
         return out;
     }
 
-    public static Component sub(final Component content) {
+    public static Text sub(final Text content) {
         return text(" " + BRANCH + " ", LIST).append(content);
     }
 
-    public static Component item(final String label, final Component value) {
-        return Component.empty()
-            .append(text(" - ", LIST).withStyle((style) -> style.withBold(true)))
+    public static Text item(final String label, final Text value) {
+        return Text.empty()
+            .append(text(" - ", LIST).bold())
             .append(text(label, PRIMARY))
             .append(value);
     }
 
-    public static Component lines(final List<Component> lines) {
-        final MutableComponent out = Component.empty();
+    public static Text lines(final List<Text> lines) {
+        final Text out = Text.empty();
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
                 out.append("\n");
@@ -95,23 +101,23 @@ public final class Feedback {
         return out;
     }
 
-    public static Component command(final String command) {
-        return text(command, INFORMATION).withStyle((style) -> style
-            .withUnderlined(true)
-            .withClickEvent(new ClickEvent.SuggestCommand(command))
-            .withHoverEvent(new HoverEvent.ShowText(text("Click to fill in " + command, DIM))));
+    public static Text command(final String command) {
+        return text(command, INFORMATION)
+            .underlined()
+            .suggest(command)
+            .hover(text("Click to fill in " + command, DIM));
     }
 
-    public static MutableComponent hover(final MutableComponent text, final Component hover) {
-        return text.withStyle((style) -> style.withHoverEvent(new HoverEvent.ShowText(hover)));
+    public static Text hover(final Text text, final Text hover) {
+        return text.hover(hover);
     }
 
-    public static MutableComponent struck(final String text) {
-        return text(text, DIM).withStyle((style) -> style.withStrikethrough(true));
+    public static Text struck(final String text) {
+        return text(text, DIM).struck();
     }
 
-    public static MutableComponent text(final String text, final int color) {
-        return Component.literal(text).withColor(color);
+    public static Text text(final String text, final int color) {
+        return Text.literal(text).color(color);
     }
 
     public static String duration(final Duration duration) {
